@@ -7,7 +7,7 @@ import { addToQuotes, type Quote } from './quotes';
 import { readAsk, type AgentAnswer, type AgentAsk } from './agent-ask';
 import { plainFailure, plainFailureText } from './plain-errors';
 import { showcaseMessages, SHOWCASE_AGENTS } from './chat-showcase';
-import { settleAgents, updateAgent } from './agents';
+import { clearFinishedRows, settleAgents, updateAgent } from './agents';
 import { LOOP_USAGE, parseLoop, type LoopCommand } from './loop';
 import { LoopScheduler } from './loop-runner';
 import { applyStatusFrame, clearStatus } from './live-status';
@@ -719,6 +719,13 @@ export function clearQuotes(sessionId: string) {
   const next = { ...state.quotes };
   delete next[sessionId];
   set({ quotes: next });
+}
+
+/** Drop the rows of helpers that are done or were stopped — the subagent panel's "Clear finished". The helpers that
+ *  still work, the ones waiting and the failures stay (a failure opens its log from its own row). A cleared helper
+ *  that speaks again comes back by itself: `updateAgent` merges any newer frame, as it does after a page reload. */
+export function clearFinishedAgents(sessionId: string) {
+  patchSession(sessionId, s => ({ ...s, agents: clearFinishedRows(s.agents) }));
 }
 
 /** The first parked message of a chat, taken out of the list (to send it, or to give it back to the box). */

@@ -30,3 +30,14 @@ export const runningAgents = (agents: SessionAgent[]) => agents.filter(a => a.st
  *  (updateAgent takes any frame newer than the row's own time, so a helper that really runs comes back by itself). #4218. */
 export const settleAgents = (agents: SessionAgent[] | undefined): SessionAgent[] | undefined =>
   agents?.some(a => a.status === 'working') ? agents.map(a => a.status === 'working' ? { ...a, status: 'cancelled' as const } : a) : agents;
+
+/** A row that can never change again: the helper finished, or it was stopped. A failed row is not one of these: its log
+ *  (the one place the person can read what went wrong) opens from the row itself, so it stays until it is cleared by hand. */
+const settledRow = (agent: SessionAgent) => agent.status === 'completed' || agent.status === 'cancelled';
+
+/** The rows a chat can drop from the subagent panel without losing anything it can still use. */
+export const finishedRows = (agents: SessionAgent[] | undefined): SessionAgent[] => (agents ?? []).filter(settledRow);
+
+/** The panel after "Clear finished": the helpers that still work, the ones waiting, and the failures stay. */
+export const clearFinishedRows = (agents: SessionAgent[] | undefined): SessionAgent[] | undefined =>
+  agents && finishedRows(agents).length ? agents.filter(a => !settledRow(a)) : agents;
