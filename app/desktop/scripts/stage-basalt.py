@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 r"""Stage Basalt, the engine the installer ships into src-tauri/resources/basalt.
 
-    python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.5.6-windows-x64 \
+    python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.6.0-windows-x64 \
         --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt
     STRATA_BASALT_SRC=... STRATA_BASALT_CONFIG=... STRATA_BASALT_MODEL=... python app/desktop/scripts/stage-basalt.py
     python app/desktop/scripts/stage-basalt.py --check          # verify what is staged
@@ -33,9 +33,40 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "src-tauri" / "resources" / "basalt"
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", ".git")
-#: Windows CUDA 13 runtime the 0.5.6 archive leaves out; without them bin/basalt.exe exits with 0xC0000135.
+#: Windows CUDA 13 runtime the Basalt archives leave out; without them bin/basalt.exe exits with 0xC0000135.
 CUDA_DLLS = ("cublas64_13.dll", "cublasLt64_13.dll", "cudart64_13.dll")
 CONFIG_IN_BUNDLE = "basalt_config.json"
+
+# Basalt accepts one CLI key. The BasedStrata bridge can also supply
+# a separate platform key without changing the meaning of the CLI option.
+MANAGED_AUTH_CHANGES = {
+    "serve/server.py": (
+        ("def main() -> int:", 'def main(*, additional_api_key: str = "") -> int:'),
+        (
+            "        svc.api_key = api_key_of(a.api_key)",
+            """        svc.api_key = api_key_of(a.api_key)
+        if additional_api_key:
+            if not svc.api_key:
+                raise ValueError("a managed primary API key is required")
+            svc.api_key = (svc.api_key, api_key_of(additional_api_key))""",
+        ),
+    ),
+    "serve/security.py": (
+        (
+            "def key_matches(given: str, key: str) -> bool:",
+            "def key_matches(given: str, key: str | tuple[str, ...]) -> bool:",
+        ),
+        (
+            '    raw = given.encode("latin-1", "replace")',
+            """    if isinstance(key, tuple):
+        matched = False
+        for candidate in key:
+            matched |= key_matches(given, candidate)
+        return matched
+    raw = given.encode("latin-1", "replace")""",
+        ),
+    ),
+}
 
 
 def fail(message: str) -> "NoReturn":
@@ -49,6 +80,21 @@ def tree_summary(folder: Path) -> tuple[int, int]:
             files += 1
             size += path.stat().st_size
     return files, size
+
+
+def managed_auth_files(release: Path) -> dict[str, str]:
+    """Prepare the managed auth changes before modifying the staged release."""
+    patched = {}
+    for part, changes in MANAGED_AUTH_CHANGES.items():
+        text = (release / part).read_text(encoding="utf-8")
+        for original, replacement in changes:
+            if text.count(replacement) == 1:
+                continue
+            if text.count(original) != 1:
+                fail(f"can't apply managed Basalt authentication to {release / part}")
+            text = text.replace(original, replacement, 1)
+        patched[part] = text
+    return patched
 
 
 def posix(path: Path) -> str:
@@ -100,9 +146,12 @@ def stage(src: Path, config: Path, model: Path | None) -> None:
     package = package_of(config, data, model)
     if not package.is_file():
         fail(f"the .basalt package is not there: {package} (pass the right path with --model)")
+    patched = managed_auth_files(src)
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(src, OUT, ignore=IGNORE)
+    for part, text in patched.items():
+        (OUT / part).write_text(text, encoding="utf-8", newline="\n")
     try:
         model_value = posix(package.relative_to(OUT))
     except ValueError:
@@ -122,9 +171,16 @@ def check_staged() -> int:
         problems.append(f"the Basalt release is not staged: {OUT}")
         files = size = 0
     else:
-        for part in ("bin/basalt.exe", CONFIG_IN_BUNDLE, "serve", "tools"):
+        for part in ("bin/basalt.exe", CONFIG_IN_BUNDLE, "serve", "tools", *MANAGED_AUTH_CHANGES):
             if not (OUT / part).exists():
                 problems.append(f"staged Basalt has no {part}")
+        if not problems:
+            try:
+                for part, patched in managed_auth_files(OUT).items():
+                    if (OUT / part).read_text(encoding="utf-8") != patched:
+                        problems.append(f"restage Basalt to include managed authentication in {part}")
+            except SystemExit as error:
+                problems.append(str(error))
         files, size = tree_summary(OUT)
         staged_config = OUT / CONFIG_IN_BUNDLE
         if staged_config.is_file():
