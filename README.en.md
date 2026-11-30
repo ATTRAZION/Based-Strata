@@ -15,12 +15,11 @@ come from those answers.
 
 ## Branches and state
 
-- `basalt-ui-0215` — this build: Strata 0.2.15 with Basalt 0.4.1 integrated, one commit on top of `c775728`.
+- `basedstrata-0220` — this build: Strata 0.2.23 with Basalt 0.6.0 integrated, changes on top of tag `v0.2.23`.
 - `main` — a mirror of upstream Strata, kept so a rebase onto a fresh version can be done later.
 
-The changes were not carried onto upstream's current `main`: several thousand commits sit between `c775728` and
-the head of `main`, and moving them means resolving conflicts in the host and on the Monitor screen, with the
-interface checked over again afterwards.
+Upstream Strata 0.2.23 and Basalt 0.6.0 are merged into the branch; the differences from upstream are only the
+engine integration, the BasedStrata branding and the Monitor changes.
 
 ## Build and check
 
@@ -32,8 +31,9 @@ npm run typecheck      # tsc --noEmit
 node --test --test-timeout=180000 tests/basalt-monitor.test.mjs tests/no-model-chat.test.mjs tests/chat-shortcuts.test.mjs tests/runtime-models.test.mjs
 ```
 
-The host takes the managed Basalt profile from `basalt-local.json` next to the `host` folder: the path to the
-`.basalt` package, the config, the port and the path to Python. The `/metrics` key is created at start and is
+The host takes the managed Basalt profile from `basalt-local.json` next to the `host` folder (the file is not
+kept in the repository: model and Python paths differ per machine): the path to the `.basalt` package, the
+config, the port and the path to Python. The `/metrics` key is created at start and is
 never written into the settings; from outside the host `/metrics` stays closed (401) — only the host reads it.
 The managed server's log is `managed-basalt.log` in Strata's profile folder.
 
