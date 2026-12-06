@@ -22,6 +22,10 @@ import { homedir } from 'node:os';
 import { requireChromium } from './browser.mjs';
 
 const BASE = process.env.STRATA_URL ?? 'http://localhost:5199';
+// STRATA_ENGINE=basalt|strata previews the shell that engine paints; unset
+// measures the default (Strata) skin.
+const ENGINE = process.env.STRATA_ENGINE ?? '';
+const pageUrl = (route) => `${BASE}/${ENGINE ? `?engine=${ENGINE}` : ''}#/${route}`;
 
 const executablePath = requireChromium();
 
@@ -76,8 +80,14 @@ const PROBE = () => {
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
     return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
   };
+  // The first match can be a control inside a closed dialog, whose transparent
+  // fill made every reading look like ink on the page (16.93) and hid the real
+  // pair. Measure the first element that is actually on screen.
+  const onScreen = (el) => !!el && getComputedStyle(el).visibility !== 'hidden'
+    && (el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0);
+  const pick = (sel) => [...document.querySelectorAll(sel)].find(onScreen) ?? null;
   const probe = (label, sel, size) => {
-    const el = document.querySelector(sel);
+    const el = pick(sel);
     if (!el) return null;
     const px = size ?? parseFloat(getComputedStyle(el).fontSize);
     const bg = bgOf(el);
@@ -89,8 +99,29 @@ const PROBE = () => {
     const need = large ? 3 : 4.5;
     return { label, ratio: r, px: Math.round(px), need, pass: r >= need };
   };
+  // The accent pair, read from the tokens the whole shell draws with. The DOM
+  // probe can land on a control that restyles itself (New chat is a light
+  // surface), so the pair every accent-filled control inherits is measured
+  // directly as well.
+  const tokenPair = (label, fgVar, bgVar, need = 4.5) => {
+    const host = document.createElement('span');
+    host.style.cssText = 'position:fixed;opacity:0;pointer-events:none;padding:0';
+    host.style.color = `var(${fgVar})`;
+    host.style.background = `var(${bgVar})`;
+    document.body.appendChild(host);
+    const cs = getComputedStyle(host);
+    const fg = parse(cs.color);
+    const bg = parse(cs.backgroundColor);
+    host.remove();
+    if (!fg || !bg) return null;
+    const r = ratio(fg, bg);
+    return { label, ratio: r, px: 14, need, pass: r >= need };
+  };
   return [
-    probe('primary button', '.st-btn--primary'),
+    tokenPair('accent fill (ink on accent)', '--st-accent-ink', '--st-accent'),
+    tokenPair('accent fill hover (ink on accent-hover)', '--st-accent-ink', '--st-accent-hover'),
+    tokenPair('accent text on surface', '--st-accent-text', '--st-surface'),
+    probe('primary button', '.st-btn--primary:not(.nav-new)'),
     probe('secondary button', '.st-btn--secondary'),
     probe('body copy', '.main__sub'),
     probe('muted meta', '.st-msg__meta', 12),
@@ -104,7 +135,7 @@ const PROBE = () => {
     probe('file preview', '.filepreview__body', 13),
     // The accent-filled surfaces. In dark mode these are a tinted material
     // rather than a solid fill, so the label and the fill both need checking.
-    probe('accent fill label', '.st-btn--primary'),
+    probe('accent fill label', '.st-btn--primary:not(.nav-new)'),
     probe('user bubble (tinted)', '.st-msg--user .st-bubble'),
   ].filter(Boolean);
 };
@@ -142,6 +173,10 @@ async function switchToDark(page) {
   const more = await page.$('button.nav__more');
   if (!more) return;
   await more.click();
+  // Locale-proof: the theme item is the one carrying the sun/moon sprite, not
+  // the one with an English label.
+  const themed = await page.$('button[role="menuitem"]:has(use[href*="#i-moon"]), button[role="menuitem"]:has(use[href*="#i-sun"])');
+  if (themed) { await themed.click(); return; }
   await page.click('button[role="menuitem"]:has-text("Dark mode")');
 }
 
@@ -152,7 +187,7 @@ async function nonText(theme) {
   const rows = [];
   const boundaries = [];
   for (const route of ['chat', 'models', 'tuning', 'settings', 'serving', 'skills']) {
-    await page.goto(`${BASE}/#/${route}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageUrl(route), { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1000);
     if (theme === 'dark') {
       await switchToDark(page);
@@ -232,7 +267,7 @@ async function measure(theme, hoverSelector, view) {
   const page = await browser.newPage({ viewport: { width: 1512, height: 1110 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${BASE}/#/chat`, { waitUntil: 'domcontentloaded' });
+  await page.goto(pageUrl('chat'), { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1200);
   if (theme === 'dark') {
     await switchToDark(page);
@@ -250,7 +285,7 @@ async function measure(theme, hoverSelector, view) {
        that background but overrode the text colour with the light theme's ink,
        giving #303030 on #1b1f23 — a ratio of 1.26, where body text needs 4.5.
        Nothing measured it, because the probe only ever visited Chat. */
-    await page.goto(`${BASE}/#/workspace`, { waitUntil: 'domcontentloaded' });
+    await page.goto(pageUrl('workspace'), { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1600);
     await page.evaluate(() => {
       const file = [...document.querySelectorAll('.treerow')].find((r) => r.dataset.kind === 'file');
@@ -272,7 +307,7 @@ async function measure(theme, hoverSelector, view) {
 
 for (const theme of ['light', 'dark']) {
   const nt = await nonText(theme);
-  console.log(`\n${theme} · non-text contrast (WCAG 1.4.11, enforced at 3:1)`);
+  console.log(`\n${theme}${ENGINE ? ` · ${ENGINE}` : ''} · non-text contrast (WCAG 1.4.11, enforced at 3:1)`);
   const seen = new Set();
   for (const r of nt.rows) {
     if (seen.has(r.label)) continue;
@@ -296,7 +331,7 @@ for (const theme of ['light', 'dark']) {
 
   for (const view of ['chrome', 'conversation', 'workspace']) {
     const { results, errors } = await measure(theme, null, view);
-    console.log(`\n${theme} · ${view}`);
+    console.log(`\n${theme}${ENGINE ? ` · ${ENGINE}` : ''} · ${view}`);
     for (const r of results) {
       if (!r.pass) failures += 1;
       console.log(`  ${String(r.ratio).padStart(6)}  need ${r.need}  ${r.pass ? 'PASS' : 'FAIL'}  ${r.label} (${r.px}px)`);
@@ -322,7 +357,7 @@ for (const theme of ['light', 'dark']) {
  */
 async function fillVsPage(theme) {
   const page = await browser.newPage({ viewport: { width: 1512, height: 1110 } });
-  await page.goto(`${BASE}/#/chat`, { waitUntil: 'domcontentloaded' });
+  await page.goto(pageUrl('chat'), { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(1300);
   if (theme === 'dark') {
     await switchToDark(page);
@@ -385,22 +420,29 @@ for (const theme of ['light', 'dark']) {
     const ok = r.ratio >= 1.5;
     if (!ok) failures += 1;
     console.log(
-      `\ndark · primary fill vs page\n  ${String(r.ratio).padStart(6)}  need 1.5  ${ok ? 'PASS' : 'FAIL'}  fill separates from the page (luminance ${r.luminance})`,
+      `\ndark${ENGINE ? ` · ${ENGINE}` : ''} · primary fill vs page\n  ${String(r.ratio).padStart(6)}  need 1.5  ${ok ? 'PASS' : 'FAIL'}  fill separates from the page (luminance ${r.luminance})`,
     );
   } else {
     // Light: the hairline carries the definition, not the fill.
     const ok = r.borderWidth >= 1 && r.borderDelta >= 10;
     if (!ok) failures += 1;
     console.log(
-      `\nlight · primary fill definition\n  ${String(r.borderDelta).padStart(6)}  need 10   ${ok ? 'PASS' : 'FAIL'}  accent hairline delimits the tinted fill (fill is only ${r.ratio}:1 by design)`,
+      `\nlight${ENGINE ? ` · ${ENGINE}` : ''} · primary fill definition\n  ${String(r.borderDelta).padStart(6)}  need 10   ${ok ? 'PASS' : 'FAIL'}  accent hairline delimits the tinted fill (fill is only ${r.ratio}:1 by design)`,
     );
   }
 }
 
 const { results: hovered } = await measure('light', '.nav__rail-hide', 'chrome');
 const primary = hovered.find((r) => r.label === 'primary button');
-if (primary && !primary.pass) failures += 1;
-console.log(`\nlight · primary button hovered\n  ${String(primary?.ratio).padStart(6)}  need ${primary?.need}  ${primary?.pass ? 'PASS' : 'FAIL'}  primary button (hover)`);
+if (primary) {
+  if (!primary.pass) failures += 1;
+  console.log(`\nlight${ENGINE ? ` · ${ENGINE}` : ''} · primary button hovered\n  ${String(primary.ratio).padStart(6)}  need ${primary.need}  ${primary.pass ? 'PASS' : 'FAIL'}  primary button (hover)`);
+} else {
+  // New chat is the only .st-btn on this screen and it restyles itself as a
+  // light surface, so there is no accent primary to hover; the hover token pair
+  // is measured above.
+  console.log(`\nlight${ENGINE ? ` · ${ENGINE}` : ''} · primary button hovered: no accent primary on screen (hover token pair measured above)`);
+}
 
 await browser.close();
 
