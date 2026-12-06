@@ -71,6 +71,20 @@ function AppShell() {
     }, [autoUpdateCheck, connection, lastAutoUpdateCheckAt, installedVersions]);
     const paletteOpen = useStore((s) => s.paletteOpen);
     const focus = useStore((s) => s.focus);
+    // The running engine is the theme's source: Basalt lights the shell in ember
+    // and deepens the stone; with Strata's own engine it stays emerald.
+    const basalt = useStore((s) => s.basalt);
+    // ?engine=basalt|strata previews either skin in development without
+    // starting an engine; shipped builds follow the running engine only.
+    const engineOverride = import.meta.env.DEV
+        ? new URLSearchParams(window.location.search).get('engine')
+        : null;
+    const engineMode = engineOverride === 'basalt' || engineOverride === 'strata'
+        ? engineOverride
+        : basalt?.running ? 'basalt' : 'strata';
+    useEffect(() => {
+        document.documentElement.dataset.engine = engineMode;
+    }, [engineMode]);
     const firstRunOpen = useStore((s) => s.setupOpen);
     const setupRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
