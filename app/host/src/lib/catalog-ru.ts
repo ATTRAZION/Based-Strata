@@ -68,8 +68,9 @@ const basalt = {
     'Profile file': 'Файл профиля',
     'Run configuration': 'Конфигурация запуска'
 };
-export default {...base,...tune,...tools,...fix,...gh,...ui,...engine,...pick,...df2,...upd,...r3,...pic,...gui,...sav,...net,...dmg,...guic,...fixa,...gtui,...basalt} as Record<string,string>;
 import dmg from '../locales/dmg-ru.json';
 import guic from '../locales/guic-ru.json';
 import fixa from '../locales/fixa-ru.json';
 import gtui from '../locales/gtui-ru.json';
+import files from '../locales/files-ru.json';
+export default {...base,...tune,...tools,...fix,...gh,...ui,...engine,...pick,...df2,...upd,...r3,...pic,...gui,...sav,...net,...dmg,...guic,...fixa,...gtui,...files,...basalt} as Record<string,string>;

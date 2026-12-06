@@ -43,12 +43,12 @@ MANAGED_AUTH_CHANGES = {
     "serve/server.py": (
         ("def main() -> int:", 'def main(*, additional_api_key: str = "") -> int:'),
         (
-            "        svc.api_key = api_key_of(a.api_key)",
-            """        svc.api_key = api_key_of(a.api_key)
+            "        shared.api_key = api_key_of(a.api_key)",
+            """        shared.api_key = api_key_of(a.api_key)
         if additional_api_key:
-            if not svc.api_key:
+            if not shared.api_key:
                 raise ValueError("a managed primary API key is required")
-            svc.api_key = (svc.api_key, api_key_of(additional_api_key))""",
+            shared.api_key = (shared.api_key, api_key_of(additional_api_key))""",
         ),
     ),
     "serve/security.py": (
@@ -128,6 +128,10 @@ def load_config(config: Path) -> dict:
     model = models[0]
     if not model.get("alias") or not isinstance(model.get("max-context"), (int, float)) or model["max-context"] <= 0:
         fail("the model needs an `alias` and a positive `max-context`")
+    # Basalt 0.7.0's continuous batching removed `parallel` (and --batch/--slots); a leftover key from an older
+    # profile would be passed to the engine as an unknown flag and stop the start.
+    for gone in ("parallel", "batch", "slots"):
+        model.pop(gone, None)
     return data
 
 

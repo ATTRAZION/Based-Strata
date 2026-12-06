@@ -15,10 +15,10 @@ Strata поднимает управляемый сервер Basalt на `127.0
 
 ## Ветки и состояние
 
-- `basedstrata-0220` — эта сборка: Strata 0.2.23 с интегрированным Basalt 0.6.0, правки поверх тега `v0.2.23`.
+- `basedstrata-0228` — эта сборка: Strata 0.2.28 с интегрированным Basalt 0.7.0, правки поверх тега `v0.2.28`.
 - `main` — зеркало апстрима Strata, чтобы когда-нибудь сделать rebase на свежую версию.
 
-Апстрим Strata 0.2.23 и Basalt 0.6.0 влиты в ветку; расхождения с апстримом — только интеграция движка, бренд BasedStrata и правки Монитора.
+Апстрим Strata 0.2.28 и Basalt 0.7.0 влиты в ветку; расхождения с апстримом — только интеграция движка, бренд BasedStrata и правки Монитора.
 
 ## Сборка и проверка
 
@@ -33,11 +33,11 @@ node --test --test-timeout=180000 tests/basalt-monitor.test.mjs tests/no-model-c
 Хост подхватывает управляемый профиль Basalt из `basalt-local.json` рядом с папкой `host` (файл не хранится в репозитории: пути к модели и Python у каждой машины свои):
 
 ```json
-{ "config": "../../basalt_config.json", "port": 18511, "release": "../../basalt-v0.6.0-windows-x64", "python": "../../src/.venv/Scripts/python.exe" }
+{ "config": "../../basalt_config.json", "port": 18511, "release": "../../basalt-v0.7.0-windows-x64", "python": "../../src/.venv/Scripts/python.exe" }
 ```
 
 `config` — профиль Basalt с одним `.basalt`-пакетом, `release` — распакованный архив движка, `python` — интерпретатор для `basalt-server.py`.
-В архивах Basalt для Windows (0.5.6 и 0.6.0) нет CUDA-библиотек, без которых `bin\basalt.exe` завершается с `0xC0000135`: положите рядом с ним `cublas64_13.dll`, `cublasLt64_13.dll` и `cudart64_13.dll` (они есть в архиве 0.4.1 или в CUDA 13). Ключ `/metrics` создаётся при старте и в настройки не пишется;
+В архивах Basalt для Windows (0.5.6, 0.6.0 и 0.7.0) нет CUDA-библиотек, без которых `bin\basalt.exe` завершается с `0xC0000135`: положите рядом с ним `cublas64_13.dll`, `cublasLt64_13.dll` и `cudart64_13.dll` (они есть в архиве 0.5.6 или в CUDA 13). Ключ `/metrics` создаётся при старте и в настройки не пишется;
 снаружи `/metrics` остаётся закрыт (401) — читает его только сам хост. Логи управляемого сервера —
 `managed-basalt.log` в папке профиля Strata.
 
@@ -51,8 +51,8 @@ node --test --test-timeout=180000 tests/basalt-monitor.test.mjs tests/no-model-c
 # 1. Control нужной версии (сейчас 0.1.66)
 python app/desktop/scripts/stage-control.py
 
-# 2. Basalt 0.6.0, его профиль и пути к модели — одной командой
-python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.6.0-windows-x64\basalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt
+# 2. Basalt 0.7.0, его профиль и пути к модели — одной командой
+python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64\basalt-v0.7.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt
 
 # 3. Harness из собранного чекаута (pnpm install --frozen-lockfile && pnpm run build:artifacts)
 node app/desktop/scripts/stage-harness.mjs --src <путь к deepseek-harness>
@@ -83,10 +83,10 @@ cd app/desktop && npm ci && npm run build
 Вся сборка одной строкой (пути к Basalt и Harness — свои):
 
 ```bash
-python app/desktop/scripts/stage-control.py && python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.6.0-windows-x64\basalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt && node app/desktop/scripts/stage-harness.mjs --src <путь к deepseek-harness> && cd app/desktop && npm ci && npm run build
+python app/desktop/scripts/stage-control.py && python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64\basalt-v0.7.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt && node app/desktop/scripts/stage-harness.mjs --src <путь к deepseek-harness> && cd app/desktop && npm ci && npm run build
 ```
 
-Готовый установщик: `app/desktop/src-tauri/target/release/bundle/nsis/BasedStrata_0.2.23_x64-setup.exe`.
+Готовый установщик: `app/desktop/src-tauri/target/release/bundle/nsis/BasedStrata_0.2.28_x64-setup.exe`.
 
 ## Чего здесь нет
 

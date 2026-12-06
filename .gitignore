@@ -127,3 +127,6 @@ node_modules/
 basalt-local.json
 /app/desktop/src-tauri/resources/basalt/
 /app/desktop/src-tauri/resources/basalt-local.json
+
+# scratch folder of local audit scripts (never committed)
+_tmp_audit/

@@ -15,10 +15,10 @@ come from those answers.
 
 ## Branches and state
 
-- `basedstrata-0220` — this build: Strata 0.2.23 with Basalt 0.6.0 integrated, changes on top of tag `v0.2.23`.
+- `basedstrata-0228` — this build: Strata 0.2.28 with Basalt 0.7.0 integrated, changes on top of tag `v0.2.28`.
 - `main` — a mirror of upstream Strata, kept so a rebase onto a fresh version can be done later.
 
-Upstream Strata 0.2.23 and Basalt 0.6.0 are merged into the branch; the differences from upstream are only the
+Upstream Strata 0.2.28 and Basalt 0.7.0 are merged into the branch; the differences from upstream are only the
 engine integration, the BasedStrata branding and the Monitor changes.
 
 ## Build and check
@@ -47,8 +47,8 @@ in the repository.
 # 1. Control at the matching version (0.1.66 today)
 python app/desktop/scripts/stage-control.py
 
-# 2. Basalt 0.6.0, its profile and the model path, in one command
-python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.6.0-windows-x64asalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt
+# 2. Basalt 0.7.0, its profile and the model path, in one command
+python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64asalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt
 
 # 3. Harness from a built checkout (pnpm install --frozen-lockfile && pnpm run build:artifacts)
 node app/desktop/scripts/stage-harness.mjs --src <path to deepseek-harness>
@@ -79,10 +79,10 @@ verifies a stage.
 The whole build on one line (use your own Basalt and Harness paths):
 
 ```bash
-python app/desktop/scripts/stage-control.py && python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.6.0-windows-x64asalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt && node app/desktop/scripts/stage-harness.mjs --src <path to deepseek-harness> && cd app/desktop && npm ci && npm run build
+python app/desktop/scripts/stage-control.py && python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64asalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt && node app/desktop/scripts/stage-harness.mjs --src <path to deepseek-harness> && cd app/desktop && npm ci && npm run build
 ```
 
-The finished installer: `app/desktop/src-tauri/target/release/bundle/nsis/BasedStrata_0.2.23_x64-setup.exe`.
+The finished installer: `app/desktop/src-tauri/target/release/bundle/nsis/BasedStrata_0.2.28_x64-setup.exe`.
 
 ## What is not here
 
