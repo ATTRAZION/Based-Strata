@@ -48,7 +48,7 @@ in the repository.
 python app/desktop/scripts/stage-control.py
 
 # 2. Basalt 0.7.0, its profile and the model path, in one command
-python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64asalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt
+python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64\basalt-v0.7.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt
 
 # 3. Harness from a built checkout (pnpm install --frozen-lockfile && pnpm run build:artifacts)
 node app/desktop/scripts/stage-harness.mjs --src <path to deepseek-harness>
@@ -79,7 +79,7 @@ verifies a stage.
 The whole build on one line (use your own Basalt and Harness paths):
 
 ```bash
-python app/desktop/scripts/stage-control.py && python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64asalt-v0.6.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt && node app/desktop/scripts/stage-harness.mjs --src <path to deepseek-harness> && cd app/desktop && npm ci && npm run build
+python app/desktop/scripts/stage-control.py && python app/desktop/scripts/stage-basalt.py --src D:\Basalt\basalt-v0.7.0-windows-x64\basalt-v0.7.0-windows-x64 --config D:\Basalt\basalt_config.json --model D:\Basalt\models\model.basalt && node app/desktop/scripts/stage-harness.mjs --src <path to deepseek-harness> && cd app/desktop && npm ci && npm run build
 ```
 
 The finished installer: `app/desktop/src-tauri/target/release/bundle/nsis/BasedStrata_0.2.28_x64-setup.exe`.
