@@ -42,8 +42,8 @@ when one is missing, says where to put it.
 
 ## Branches
 
-- `basedstrata-0228` — the current one: Strata 0.2.28 + Basalt 0.7.0, changes on top of tag `v0.2.28`.
-- `basedstrata-0220` — the previous build branch.
+- `basedstrata-0228` — the current and freshest one: Strata 0.2.28 + Basalt 0.7.0, changes on top of tag `v0.2.28`.
+  The default branch on GitHub is this one: every build update lands there.
 - `main` — a mirror of upstream Strata, for future rebases.
 
 The differences from upstream are only the engine integration, the BasedStrata brand and the Monitor changes.
