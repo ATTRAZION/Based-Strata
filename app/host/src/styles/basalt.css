@@ -11,8 +11,9 @@
    This layer only spends those two vocabularies; it does not redeclare the
    kit's sizes, radii or shadows. Rules:
 
-     · ember marks the engine (Basalt, its models, its run states)
-     · mint marks the app (navigation, primary actions, reading progress)
+     · mint marks the app (new chat, navigation, focus, reading progress)
+     · ember marks only the engine (Basalt, its models, its load/switch
+       actions and run states); warnings keep their own amber
      · contours are a mask on a pseudo-element, so they inherit the ink token
        and never add a gradient to a surface
    ========================================================================== */
@@ -20,9 +21,15 @@
 :root {
   /* Barely-there stone grain in light, the banner's contour map in dark. */
   --bs-contour-opacity: 0.016;
-  --bs-contour-size: 620px;
+  --bs-contour-size: 1040px;
   --bs-hex: polygon(50% 0%, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
-  /* The seam is the engine's colour: mint under Strata, ember under Basalt. */
+  /* The engine's own accent, deliberately separate from the app's mint. */
+  --bs-engine: var(--st-ember);
+  --bs-engine-hot: var(--st-ember-hot);
+  --bs-engine-ink: #1b0e07;
+  --bs-engine-tint: var(--st-ember-tint);
+  --bs-engine-text: var(--st-ember-text);
+  /* The seam belongs to the app: mint in both engine modes. */
   --bs-seam: var(--st-accent);
   --bs-seam-soft: color-mix(in srgb, var(--bs-seam) 30%, transparent);
 }
@@ -32,41 +39,31 @@
 }
 
 /* ------------------------------------------------------------ engine mode ---
-   Choosing an engine changes the whole shell, not one badge. Basalt takes the
-   accent (primary buttons, user bubbles, links, progress, badges) to ember,
-   deepens the contour map and makes every strata seam ember. Strata's own
-   engine keeps the emerald and the quieter stone. */
+   Both engines share the app's mint. Basalt adds its stone and spends ember
+   only in the engine's own controls; it no longer recolours the whole shell.
+   Warnings keep the kit's amber for the same reason: ember is not a status. */
 
 :root[data-engine='basalt'] {
-  --st-accent: var(--st-ember);
-  --st-accent-hover: var(--st-ember-hot);
-  --st-accent-ink: #1b0e07;
-  --st-accent-tint: var(--st-ember-tint);
-  --st-accent-text: var(--st-ember-text);
-  --bs-seam: var(--st-accent);
-  --bs-seam-soft: color-mix(in srgb, var(--st-accent) 32%, transparent);
   --bs-contour-opacity: 0.04;
 }
 
 :root[data-theme='dark'][data-engine='basalt'] {
-  --bs-contour-opacity: 0.09;
-  --st-accent-tint: rgba(255, 122, 61, 0.14);
-  --st-accent-text: #ff9a68;
+  /* The map is a texture, not wallpaper: at 0.06 it still reads on stone but
+     no longer competes with cards and text. */
+  --bs-contour-opacity: 0.06;
 }
 
-/* Light theme: full ember is a signal colour on near-black, but on white it
-   shouts over the stone greys — the VRAM/RAM bars and the heat map read as
-   warning stripes. This is the same hue, deeper and less chromatic; ink stays
-   above 4.5:1 on it (4.97 at rest, 5.64 hovered). */
+/* Engine fills need the deeper ember on white: raw ember is a signal colour on
+   near-black, but next to stone greys the fill must keep dark ink above 4.5:1
+   (4.97 at rest, 5.64 hovered). */
 :root[data-theme='light'][data-engine='basalt'] {
-  --st-accent: #d65f28;
-  --st-accent-hover: #e06a2f;
+  --bs-engine: #d65f28;
+  --bs-engine-hot: #e06a2f;
   /* The contour map is a whisper on paper, not a watermark. */
   --bs-contour-opacity: 0.025;
 }
 
-/* Focus follows the same engine colour, at the text weight so it keeps its
-   contrast on white: every ring, input and composer agrees with the shell. */
+/* Focus belongs to the app, so its ring stays mint in both engine modes. */
 :root[data-engine] {
   --st-focus: var(--st-accent-text);
 }
@@ -111,8 +108,8 @@
 }
 
 /* ------------------------------------------------------------ strata rules ---
-   A layer is two hairlines, not a shadow: the kit's line, then an ember seam
-   that is only visible where the engine's identity is welcome. */
+   A layer is two hairlines, not a shadow: the kit's line, then the app's mint
+   seam. The engine does not recolour the shell's structure. */
 
 .nav__top,
 .nav__foot,
@@ -124,49 +121,40 @@
     inset 0 -4px 0 -3px var(--st-line-soft);
 }
 
-/* The selected destination carries the same three layers vertically: mint for
-   the app, an ember seam, then nothing. */
+/* The selected destination carries one solid bar. The earlier pair sat at
+   2px and 6px in the same colour, which read as a striped glitch rather than
+   two identities. */
 .navitem {
   position: relative;
 }
 
-.navitem[aria-current='page']::before,
-.navitem[aria-current='page']::after {
+.navitem[aria-current='page']::before {
   content: '';
   position: absolute;
   top: 9px;
   bottom: 9px;
-  width: 2px;
+  left: 3px;
+  width: 3px;
   border-radius: 2px;
-}
-
-.navitem[aria-current='page']::before {
-  left: 2px;
   background: var(--st-accent);
-}
-
-.navitem[aria-current='page']::after {
-  left: 6px;
-  background: var(--bs-seam);
-  opacity: 0.75;
 }
 
 /* Section labels get a stone cell instead of a dot. */
 .navgroup__label::before {
   content: '';
   display: inline-block;
-  width: 5px;
-  height: 6px;
-  margin-right: 7px;
-  vertical-align: 1px;
+  width: 7px;
+  height: 8px;
+  margin-right: 8px;
+  vertical-align: 0;
   background: var(--bs-seam);
   opacity: 0.7;
   clip-path: var(--bs-hex);
 }
 
 /* ------------------------------------------------------------- engine chip ---
-   Basalt's cell: the family icon sits on a hexagon, and an engine that is
-   Basalt speaks ember while the app keeps mint everywhere else. */
+   Basalt's cell: the family icon sits on a hexagon. This is the first place
+   where ember starts, and it is keyed to the engine, not to the shell. */
 
 .enginechip__family::before {
   content: '';
@@ -182,31 +170,35 @@
 }
 
 .enginechip[data-engine='basalt'] {
-  border-color: color-mix(in srgb, var(--st-accent) 20%, var(--st-line));
+  border-color: color-mix(in srgb, var(--bs-engine) 20%, var(--st-line));
 }
 
 .enginechip[data-engine='basalt'] .enginechip__family::before {
-  background: var(--st-accent-tint);
+  background: var(--bs-engine-tint);
 }
 
 .enginechip[data-engine='basalt'] .enginechip__family svg {
-  color: var(--st-accent-text);
+  color: var(--bs-engine-text);
 }
 
 .enginechip[data-engine='basalt'] .enginechip__dot {
-  background: var(--st-accent);
+  background: var(--bs-engine);
 }
 
 .enginechip[data-engine='basalt'][data-state='ready'] .enginechip__dot {
-  box-shadow: 0 0 0 4px var(--st-accent-tint);
+  box-shadow: 0 0 0 4px var(--bs-engine-tint);
+}
+
+.enginechip[data-engine='basalt'][data-state='busy'] .enginechip__dot {
+  background: var(--bs-engine-hot);
 }
 
 .enginechip[data-engine='basalt'][data-active='true'] {
-  border-color: var(--st-accent);
-  background: var(--st-accent-tint);
+  border-color: var(--bs-engine);
+  background: var(--bs-engine-tint);
 }
 
-/* Cards and dialogs take a percent of the engine's seam in their border, so a
+/* Cards and dialogs take a percent of the app's seam in their border, so a
    screen reads as one material rather than a grid of boxes. */
 .st-card,
 .dialog-surface {
@@ -214,11 +206,11 @@
 }
 
 /* ------------------------------------------------------------ Basalt card ---
-   The engine's own settings card answers in ember; the primary button there is
-   the engine's action, not the app's. */
+   The engine's own settings card answers in ember. Its secondary buttons are
+   engine actions too, so they take ember text; the primary one is the fill. */
 
 .basalt-engine {
-  border-color: color-mix(in srgb, var(--st-accent) 16%, var(--st-line));
+  border-color: color-mix(in srgb, var(--bs-engine) 28%, var(--st-line));
 }
 
 .basalt-engine h2 {
@@ -232,26 +224,81 @@
   width: 10px;
   height: 11px;
   flex: none;
-  background: var(--st-accent);
+  background: var(--bs-engine);
   clip-path: var(--bs-hex);
 }
 
-.basalt-engine .st-btn--primary {
-  border-color: transparent;
-  background: var(--st-accent);
-  color: var(--st-accent-ink);
+.basalt-engine .st-btn:not(.st-btn--primary) {
+  color: var(--bs-engine-text);
 }
 
-.basalt-engine .st-btn--primary:hover {
-  background: var(--st-accent-hover);
+.basalt-engine .st-btn:not(.st-btn--primary):hover:not(:disabled) {
+  background: var(--bs-engine-tint);
+}
+
+.basalt-engine .st-btn--primary,
+:root[data-engine='basalt'] .model-page .st-btn--primary,
+:root[data-engine='basalt'] .native-model-actions .st-btn--primary,
+:root[data-engine='basalt'] .dialog--engine .dialog-actions .st-btn--primary {
+  border-color: transparent;
+  background: var(--bs-engine);
+  color: var(--bs-engine-ink);
+}
+
+.basalt-engine .st-btn--primary:hover:not(:disabled),
+:root[data-engine='basalt'] .model-page .st-btn--primary:hover:not(:disabled),
+:root[data-engine='basalt'] .native-model-actions .st-btn--primary:hover:not(:disabled),
+:root[data-engine='basalt'] .dialog--engine .dialog-actions .st-btn--primary:hover:not(:disabled) {
+  background: var(--bs-engine-hot);
 }
 
 .basalt-engine .st-btn--primary:disabled {
   opacity: 0.5;
 }
 
+/* Switching the model is an engine action even though it is a select. */
+.basalt-engine__model .select__trigger {
+  border-color: color-mix(in srgb, var(--bs-engine) 30%, var(--st-line));
+}
+
+.basalt-engine__model .select__trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--bs-engine) 50%, var(--st-line));
+}
+
+:root[data-engine='basalt'] .native-family-block .family-trigger {
+  border-color: color-mix(in srgb, var(--bs-engine) 30%, var(--st-line));
+}
+
+:root[data-engine='basalt'] .native-family-block .family-trigger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--bs-engine) 50%, var(--st-line));
+}
+
+:root[data-engine='basalt'] .native-family-block .family-trigger > svg:first-child,
+:root[data-engine='basalt'] .model-family-selector .st-icon {
+  color: var(--bs-engine-text);
+}
+
+/* A new chat is the app's action, so it keeps mint even beside the engine. */
+:root[data-engine='basalt'] .nav-new.st-btn--primary {
+  border-color: color-mix(in srgb, var(--st-accent) 26%, var(--st-line));
+  background: var(--st-accent-tint);
+  color: var(--st-accent-text);
+  box-shadow: none;
+}
+
+:root[data-engine='basalt'] .nav-new.st-btn--primary:hover:not(:disabled) {
+  /* 12% keeps the mint label above 4.5:1 in light; 16% drops it to 4.39. */
+  background: color-mix(in srgb, var(--st-accent) 12%, var(--st-surface));
+}
+
+/* The engine's own dialogs (settings and the model-switch confirmation) get an
+   ember edge and ember primary action; app dialogs stay neutral/mint. */
+:root[data-engine='basalt'] .dialog--engine {
+  border-color: color-mix(in srgb, var(--bs-engine) 24%, var(--st-line));
+}
+
 /* The chat header's engine line keeps the same rule: ember only where the
    answer comes from Basalt. */
 .enginechip[data-engine='basalt'] .enginechip__sub {
-  color: var(--st-accent-text);
+  color: var(--bs-engine-text);
 }

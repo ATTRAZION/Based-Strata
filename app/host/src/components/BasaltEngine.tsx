@@ -14,11 +14,13 @@ interface BasaltSettings {
     idleUnload: number;
 }
 
+interface BasaltModel { id: string; name: string; contextMax: number; packagePath: string; packageMissing: boolean }
 interface BasaltState {
     configured: boolean;
     connectionId: string;
     model: { id: string; name: string; contextMax: number };
-    action?: 'starting' | 'stopping' | 'loading';
+    models: BasaltModel[];
+    action?: 'starting' | 'stopping' | 'loading' | 'switching';
     running: boolean;
     loaded: boolean;
     loading: boolean;
@@ -63,6 +65,14 @@ export function BasaltEngine() {
         const selected = values.profile === profile;
         return `${((selected ? values.ramReserve : ram) / 1024).toLocaleString()} GiB RAM · ${(selected ? values.vramReserve : vram).toLocaleString()} MiB VRAM`;
     }
+    async function changeModel(id: string) {
+        if (id === current.model.id) return;
+        setPending(true);
+        setError('');
+        try { setStatus(await api.post<BasaltState>('/api/basalt/model', { model: id })); setDraft(undefined); }
+        catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+        finally { setPending(false); }
+    }
     async function change(action: 'start' | 'stop' | 'load' | 'save' | 'preset') {
         setPending(true);
         setError('');
@@ -87,6 +97,7 @@ export function BasaltEngine() {
         go('chat');
     }
     const label = current.action === 'starting' ? 'Starting Basalt…' :
+        current.action === 'switching' ? 'Switching model…' :
         current.action === 'stopping' ? 'Stopping Basalt…' :
         current.loading || current.action === 'loading' ? 'Loading model weights…' : current.loaded ? 'Model loaded' :
         current.running ? 'Ready. Model loads on the first message.' : 'Stopped';
@@ -104,7 +115,17 @@ export function BasaltEngine() {
                 <Btn icon="models" size="sm" variant="ghost" onClick={() => setDialog('package')}>{tr("Manage models")}</Btn>
             </div>
         </div>
-        <Btn block className="basalt-engine__package" icon="models" onClick={() => setDialog('package')}>{current.model.name} · {tr("Downloaded")}</Btn>
+        <div className="native-choice__row">
+            <div className="native-choice__col basalt-engine__model">
+                <span className="native-choice__label">{tr("Model")}</span>
+                <Select ariaLabel={tr("Basalt model")} value={current.model.id} disabled={busy}
+                    translateLabels={false}
+                    options={current.models.map(model => ({ value: model.id,
+                        label: `${model.name}${model.packageMissing ? ` · ${tr("File missing")}` : ''}`, title: model.name }))}
+                    onChange={id => void changeModel(id)}/>
+                <small className="muted basalt-engine__modelpath">{current.packagePath}</small>
+            </div>
+        </div>
         <div className="native-choice__row">
             <div className="native-choice__col"><span className="native-choice__label">{tr("Conversation context")}</span>
                 <Select ariaLabel={tr("Basalt conversation context")} value={String(values.context)} disabled={busy}
@@ -141,10 +162,15 @@ export function BasaltEngine() {
             {!current.loaded || needsApply ? <Btn variant="primary" icon="models" disabled={busy} onClick={() => void change('load')}>{tr("Load model")}</Btn> : null}
         </div>
         {error ? <ErrorNotice message={error}/> : null}
-        <Dialog open={dialog === 'package'} compact title={tr("Manage models")} onClose={() => setDialog(undefined)}>
-            <p>{current.model.name}</p><p className="small muted" style={{ overflowWrap: 'anywhere' }}>{current.packagePath}</p>
+        <Dialog open={dialog === 'package'} compact className="dialog--engine" title={tr("Manage models")} onClose={() => setDialog(undefined)}>
+            <div className="stack stack--sm">
+                {current.models.map(model => <div key={model.id}>
+                    <p>{model.name}{model.packageMissing ? ` · ${tr("File missing")}` : ''}</p>
+                    <p className="small muted" style={{ overflowWrap: 'anywhere' }}>{model.packagePath}</p>
+                </div>)}
+            </div>
         </Dialog>
-        <Dialog open={dialog === 'advanced'} compact title={tr("Configure Basalt")} onClose={() => { if (!pending) setDialog(undefined); }}
+        <Dialog open={dialog === 'advanced'} compact className="dialog--engine" title={tr("Configure Basalt")} onClose={() => { if (!pending) setDialog(undefined); }}
             actions={<Btn variant="primary" disabled={pending} onClick={() => void change('save')}>{tr("Save")}</Btn>}>
             <div className="stack stack--sm">
                 <label className="input-field"><span>{tr("Basalt RAM reserve (MiB)")}</span><input className="st-input" type="number" min={4096} max={32768} step={128} value={values.ramReserve} onChange={e => changeValues({ ramReserve: Number(e.target.value) })}/></label>
@@ -153,7 +179,7 @@ export function BasaltEngine() {
             </div>
             {error ? <ErrorNotice message={error}/> : null}
         </Dialog>
-        <Dialog open={dialog === 'preset'} compact title={tr("Save Basalt preset")} onClose={() => { if (!pending) setDialog(undefined); }}
+        <Dialog open={dialog === 'preset'} compact className="dialog--engine" title={tr("Save Basalt preset")} onClose={() => { if (!pending) setDialog(undefined); }}
             actions={<Btn variant="primary" disabled={pending || !presetName.trim()} onClick={() => void change('preset')}>{tr("Save")}</Btn>}>
             <label className="input-field"><span>{tr("Preset name")}</span><input className="st-input" value={presetName} maxLength={60} onChange={e => setPresetName(e.target.value)}/></label>
             {error ? <ErrorNotice message={error}/> : null}

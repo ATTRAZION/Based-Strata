@@ -140,9 +140,14 @@ export interface ModelConnection {
 export interface ModelProviders { catalog: ModelProviderPreset[]; connections: ModelConnection[] }
 export interface RemoteModelSelection { connectionId: string; modelId: string }
 /** The Basalt engine the app itself starts, as `GET /api/basalt` answers it (the Models card reads the whole thing). */
+export interface BasaltModel {
+  id: string; name: string; contextMax: number; packagePath: string; packageMissing: boolean;
+}
 export interface BasaltState {
   configured: boolean; connectionId: string; action: string | null;
   model: { id: string; name: string; contextMax: number; maxOutput?: number | null; vision: boolean; reasoning?: boolean | null };
+  /** Every package this Basalt profile lists; one of them is served at a time. */
+  models: BasaltModel[];
   settings: { context: number; drafting: string; profile: string; vision: boolean; ramReserve: number; vramReserve: number; idleUnload: number };
   presets: { name: string; values: unknown }[]; contexts: number[]; pendingSettings: boolean; packagePath: string;
   /** Where this app keeps the engine, and the version it answered with (null until it has). Settings shows it; the app never guesses it. */

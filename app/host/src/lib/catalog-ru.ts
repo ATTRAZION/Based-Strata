@@ -66,7 +66,11 @@ const basalt = {
     'Engine binary': 'Файл движка',
     'Model file': 'Файл модели',
     'Profile file': 'Файл профиля',
-    'Run configuration': 'Конфигурация запуска'
+    'Run configuration': 'Конфигурация запуска',
+    // The Models card offers every package of the profile; a package without weights is marked.
+    'File missing': 'файл не найден',
+    'Switching model…': 'Смена модели…',
+    'Basalt model': 'Модель Basalt'
 };
 import dmg from '../locales/dmg-ru.json';
 import guic from '../locales/guic-ru.json';

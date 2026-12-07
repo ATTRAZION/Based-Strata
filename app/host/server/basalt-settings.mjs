@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-export const CONTEXTS = [32768, 65536, 131072, 196608, 262144, 393216];
+export const CONTEXTS = [32768, 65536, 131072, 196608, 262144, 393216, 524288, 786432, 1048576];
 
 export function initialSettings(config) {
   const model = config.models[0], engine = config.engine ?? {};
@@ -29,7 +29,8 @@ export function readSettings(file, defaults) {
   try {
     const data = JSON.parse(readFileSync(file, 'utf8'));
     return {
-      values: validateSettings(data.values),
+      values: validateSettings(data.values), modelId: data.modelId,
+      contextsByModel: Object.fromEntries(Object.entries(data.contextsByModel ?? {}).filter(([, value]) => CONTEXTS.includes(value))),
       presets: data.presets.map(({ name, values }) => ({ name, values: validateSettings(values) })),
     };
   } catch {
@@ -38,8 +39,8 @@ export function readSettings(file, defaults) {
   }
 }
 
-export function writeSettings(file, saved, { values, preset }) {
-  const next = { values: validateSettings(values), presets: saved.presets };
+export function writeSettings(file, saved, { values, preset, modelId = saved.modelId, contextsByModel = saved.contextsByModel }) {
+  const next = { values: validateSettings(values), presets: saved.presets, modelId, contextsByModel };
   if (preset != null) {
     const name = typeof preset === 'string' ? preset.trim() : '';
     if (!name || name.length > 60) throw new Error('Give the preset a name of at most 60 characters.');
@@ -54,20 +55,23 @@ export function writeSettings(file, saved, { values, preset }) {
 }
 
 export function runConfiguration(config, configPath, values) {
-  const model = {
-    ...config.models[0],
-    model: resolve(dirname(configPath), config.models[0].model),
-    'max-context': values.context, vision: values.vision ? 'dynamic' : 'off',
-    'idle-unload': values.idleUnload, 'ram-reserve-mib': values.ramReserve,
-    'vram-reserve-mib': values.vramReserve,
-  };
   const engine = { ...config.engine };
-  if (values.drafting === 'off') model.spec = 0;
-  else { delete model.spec; delete engine.spec; }
-  if (values.context > 262144) {
-    model['rope-scaling'] = 'yarn';
-    model['rope-scale'] = values.context / 262144;
-    model['yarn-orig-ctx'] = 262144;
-  }
-  return { ...config, engine, models: [model] };
+  const models = config.models.map(configured => {
+    const model = {
+      ...configured,
+      model: resolve(dirname(configPath), configured.model),
+      'max-context': Math.min(values.contextsByModel?.[configured.alias] ?? values.context, configured['max-context']), vision: values.vision ? 'dynamic' : 'off',
+      'idle-unload': values.idleUnload, 'ram-reserve-mib': values.ramReserve,
+      'vram-reserve-mib': values.vramReserve,
+    };
+    if (values.drafting === 'off') model.spec = 0;
+    else { delete model.spec; delete engine.spec; }
+    if (model['max-context'] > 262144 && !/^Qwen4[- ]/i.test(model.alias)) {
+      model['rope-scaling'] = 'yarn';
+      model['rope-scale'] = model['max-context'] / 262144;
+      model['yarn-orig-ctx'] = 262144;
+    }
+    return model;
+  });
+  return { ...config, engine, models };
 }

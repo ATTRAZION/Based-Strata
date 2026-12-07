@@ -20,6 +20,8 @@ const basaltCopy = [
   // Settings > Engine: the read-only card that answers what the Basalt engine is and where its files live.
   'Open in Models', 'Engine version', 'System reserves', 'Idle unload', 'Queue',
   'Engine folder', 'Engine binary', 'Model file', 'Profile file', 'Run configuration',
+  // The Models card now lists every package of the profile: the one that is chosen, and the rest to switch to.
+  'File missing', 'Switching model…', 'Basalt model',
 ];
 type Catalog=Record<string,string>;
 const entities:Record<string,string>={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0'};

@@ -35,6 +35,7 @@ export function SettingsBasalt() {
   const info = status.info ?? null;
   const live = status.live ?? null;
   const state = status.action === 'starting' ? 'Starting Basalt…' :
+    status.action === 'switching' ? 'Switching model…' :
     status.action === 'stopping' ? 'Stopping Basalt…' :
     status.loading || status.action === 'loading' ? 'Loading model weights…' :
     status.loaded ? 'Model loaded' :

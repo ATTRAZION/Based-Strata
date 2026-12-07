@@ -1232,7 +1232,7 @@ async function api(req, res, path, method, url) {
   // The engine this installation runs by itself: the Models card and the Settings card read it, and start,
   // stop, configure or load it. A page of another site cannot send the JSON body these routes demand.
   if (path === '/api/basalt' && method === 'GET') return json(res, 200, basalt ? await basalt.state() : { configured: false });
-  if (['/api/basalt/start', '/api/basalt/stop', '/api/basalt/settings', '/api/basalt/load'].includes(path) && method === 'POST') {
+  if (['/api/basalt/start', '/api/basalt/stop', '/api/basalt/settings', '/api/basalt/load', '/api/basalt/model'].includes(path) && method === 'POST') {
     if (!basalt) return error(res, 404, 'Basalt has not been configured for this installation.');
     const origin = req.headers.origin;
     if (!req.headers['content-type']?.startsWith('application/json') ||
@@ -1241,6 +1241,13 @@ async function api(req, res, path, method, url) {
     }
     try {
       if (path.endsWith('/stop')) return json(res, 200, await stopBasalt());
+      if (path.endsWith('/model')) {
+        if (basalt.available() && agent.status().activeTurns > 0) throw new Error('Finish the agent turn before switching models.');
+        const body = await readBody(req, 16384);
+        const result = await basalt.selectModel(body?.model);
+        hub.send('providers', withPictureAnswers(modelProviders.list()));
+        return json(res, 200, result);
+      }
       const result = path.endsWith('/settings') ? await basalt.configure(await readBody(req, 16384))
         : path.endsWith('/load') ? await basalt.load() : await basalt.start();
       hub.send('providers', withPictureAnswers(modelProviders.list()));
