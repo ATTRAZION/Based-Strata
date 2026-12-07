@@ -1193,6 +1193,9 @@ button {
 .brand--lockup .brand__fallback {
   font-size: 19px;
 }
+.brand--lockup-compact .brand__fallback {
+  font-size: 18px;
+}
 .nav__brand-compact {
   display: none;
 }
@@ -7401,6 +7404,8 @@ textarea {
 }
 .native-model-actions { flex-wrap: wrap; gap: 8px 12px; }
 .basalt-engine .basalt-engine__package { justify-content: flex-start; text-align: start; }
+.basalt-engine__model .select { width: 100%; }
+.basalt-engine__modelpath { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .basalt-engine .native-choice__tools { margin-inline-start: 0; justify-content: flex-start; }
 .basalt-engine .native-model-actions {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch;

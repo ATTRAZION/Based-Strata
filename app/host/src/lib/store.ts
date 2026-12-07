@@ -2366,7 +2366,7 @@ export async function sendMessage(text: string, options: { fromLoop?: boolean; g
     // The first read of the engine's state has not come back yet: do not say "no model" about something not known yet, and do not send.
     if (!nativeState() && !state.remoteModel && !state.library?.loaded && !managedAnswers) { pushToast('info', 'Still starting up', 'Strata is still checking your models. Try again in a moment.'); return; }
     const why = noModelNotice(nativeState(), { remote: !!state.remoteModel, libraryLoaded: !!state.library?.loaded, managed: managedAnswers });
-    if (why) { pushToast('info', why.title, why.message); return; }
+    if (why) { pushToast('warn', why.title, why.message); return; }
   }
   const pictureCheck=pictureStatus(nativeState(),state.remoteModel,state.providers);
   if(!reattach&&pendingChatPhotos(state.activeSession).length&&!pictureCheck.ok){pushToast('error','This model cannot read pictures',tr(pictureCheck.message));return;}

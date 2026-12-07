@@ -4,7 +4,7 @@
 .files-list li[data-verified='missing'] { color: var(--st-ink-soft, inherit); }
 .files-list li[data-verified='mismatch'] .files-list__state { font-weight: 600; }
 .files-list__size { text-align: right; font-variant-numeric: tabular-nums; }
-.files-list__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files-list__name, .files-list__role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) {
   .files-list li { grid-template-columns: 18px 1fr auto; }
   .files-list__name, .files-list__state { grid-column: 2 / -1; }

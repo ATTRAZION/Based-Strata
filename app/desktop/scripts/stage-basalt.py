@@ -7,16 +7,16 @@ r"""Stage Basalt, the engine the installer ships into src-tauri/resources/basalt
     python app/desktop/scripts/stage-basalt.py --check          # verify what is staged
 
 What lands in `resources/basalt/`: the unpacked Basalt release (bin/, serve/, tools/, data/) minus __pycache__
-and .git, and the profile copied in as `basalt_config.json` with its one model resolved.
+and .git, and the profile copied in as `basalt_config.json` with every model's package resolved.
 
 No `basalt-local.json` is staged: the app writes it on first start (app/host/server/basalt-profile.mjs), with a
 port that is free on that machine and only paths relative to the install folder — `basalt/basalt_config.json`,
 `basalt`, `control/python/python.exe` — so the profile names no machine that built the installer.
 
-The `.basalt` package is named in the copied profile by its file name only (or by a path relative to the config when
-it sits inside the release). At start the app resolves that name in its own models folder, falling back to a clear
-message instead of a crash. Pass the package with `--model` (or STRATA_BASALT_MODEL); without it the path named by
-the source profile is used for staging, not for the installed profile.
+Each `.basalt` package is named in the copied profile by its file name only (or by a path relative to the config when
+it sits inside the release). At start the app resolves those names in its own models folder, falling back to a clear
+message instead of a crash. A profile with one model can have its package replaced with `--model`
+(or STRATA_BASALT_MODEL); a profile with several models names each package itself.
 
 This is a BUILD step: the app never downloads Basalt and never runs pip.
 """
@@ -115,7 +115,7 @@ def check_source(src: Path) -> None:
 
 
 def load_config(config: Path) -> dict:
-    """The Basalt profile with the one model the managed runtime needs; the package path is resolved separately."""
+    """The Basalt profile the managed runtime serves; package paths are resolved separately."""
     if not config.is_file():
         fail(f"the Basalt profile is not there: {config}")
     try:
@@ -123,21 +123,25 @@ def load_config(config: Path) -> dict:
     except json.JSONDecodeError as error:
         fail(f"the Basalt profile is not valid JSON ({error}): {config}")
     models = data.get("models")
-    if not isinstance(models, list) or len(models) != 1:
-        fail("the managed profile needs exactly one model in `models`")
-    model = models[0]
-    if not model.get("alias") or not isinstance(model.get("max-context"), (int, float)) or model["max-context"] <= 0:
-        fail("the model needs an `alias` and a positive `max-context`")
-    # Basalt 0.7.0's continuous batching removed `parallel` (and --batch/--slots); a leftover key from an older
-    # profile would be passed to the engine as an unknown flag and stop the start.
-    for gone in ("parallel", "batch", "slots"):
-        model.pop(gone, None)
+    if not isinstance(models, list) or not models:
+        fail("the managed profile needs at least one model in `models`")
+    aliases = set()
+    for model in models:
+        if not isinstance(model, dict) or not model.get("alias") or model["alias"] in aliases:
+            fail("every model needs a unique `alias`")
+        aliases.add(model["alias"])
+        if not isinstance(model.get("max-context"), (int, float)) or model["max-context"] <= 0:
+            fail(f"model {model['alias']} needs a positive `max-context`")
+        # Basalt 0.7.0's continuous batching removed `parallel` (and --batch/--slots); a leftover key from an older
+        # profile would be passed to the engine as an unknown flag and stop the start.
+        for gone in ("parallel", "batch", "slots"):
+            model.pop(gone, None)
     return data
 
 
-def package_of(config: Path, data: dict, model: Path | None) -> Path:
+def package_of(config: Path, data: dict, model: Path | None, index: int = 0) -> Path:
     """Where the `.basalt` package is: --model wins, else the source profile's own path, resolved."""
-    declared = model if model else Path(str(data["models"][0].get("model", "")))
+    declared = model if model else Path(str(data["models"][index].get("model", "")))
     if not str(declared):
         fail("--model is required: the profile names no package")
     declared = declared.expanduser()
@@ -147,26 +151,36 @@ def package_of(config: Path, data: dict, model: Path | None) -> Path:
 def stage(src: Path, config: Path, model: Path | None) -> None:
     check_source(src)
     data = load_config(config)
-    package = package_of(config, data, model)
-    if not package.is_file():
-        fail(f"the .basalt package is not there: {package} (pass the right path with --model)")
+    models = data["models"]
+    if model is not None and len(models) > 1:
+        fail("--model names one package; a multi-model profile names each package itself")
+    packages = []
+    for index in range(len(models)):
+        package = package_of(config, data, model, index)
+        if not package.is_file():
+            fail(f"the .basalt package for {models[index]['alias']} is not there: {package} (pass the right path with --model)")
+        packages.append(package)
     patched = managed_auth_files(src)
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(src, OUT, ignore=IGNORE)
     for part, text in patched.items():
         (OUT / part).write_text(text, encoding="utf-8", newline="\n")
-    try:
-        model_value = posix(package.relative_to(OUT))
-    except ValueError:
-        model_value = package.name        # resolved in Strata's models folder at start; never a path of this PC
-    data["models"][0]["model"] = model_value
+    package_names = []
+    for index, package in enumerate(packages):
+        try:
+            model_value = posix(package.relative_to(OUT))
+        except ValueError:
+            model_value = package.name        # resolved in Strata's models folder at start; never a path of this PC
+        models[index]["model"] = model_value
+        package_names.append(model_value)
     (OUT / CONFIG_IN_BUNDLE).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     files, size = tree_summary(OUT)
     print(f"staged Basalt into {OUT}: {files} files, {size / (1 << 20):.0f} MiB")
-    print(f"  {CONFIG_IN_BUNDLE} (model {model_value}); no basalt-local.json: the app writes it on first start")
-    if model_value == package.name:
-        print(f"  the package is looked up in Strata's models folder ({package.name}); copy it there before using Basalt")
+    print(f"  {CONFIG_IN_BUNDLE} ({len(models)} models: {', '.join(package_names)}); no basalt-local.json: the app writes it on first start")
+    for package, model_value in zip(packages, package_names):
+        if model_value == package.name:
+            print(f"  the package is looked up in Strata's models folder ({package.name}); copy it there before using Basalt")
 
 
 def check_staged() -> int:
@@ -190,9 +204,10 @@ def check_staged() -> int:
         if staged_config.is_file():
             try:
                 data = load_config(staged_config)
-                package = package_of(staged_config, data, None)
-                if not package.is_file():
-                    print(f"warning: no package beside the engine; at start {package.name} is looked up in Strata's models folder", file=sys.stderr)
+                for index, model in enumerate(data["models"]):
+                    package = package_of(staged_config, data, None, index)
+                    if not package.is_file():
+                        print(f"warning: no package for {model['alias']} beside the engine; at start {package.name} is looked up in Strata's models folder", file=sys.stderr)
             except SystemExit as error:
                 problems.append(str(error))
     if problems:
@@ -206,7 +221,7 @@ def check_staged() -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Stage the Basalt release and its profile; the app writes the managed profile on first start.")
     ap.add_argument("--src", type=Path, default=os.environ.get("STRATA_BASALT_SRC"), help="unpacked Basalt release (bin/, serve/, tools/)")
-    ap.add_argument("--config", type=Path, default=os.environ.get("STRATA_BASALT_CONFIG"), help="Basalt profile with one .basalt package (copied into the install)")
+    ap.add_argument("--config", type=Path, default=os.environ.get("STRATA_BASALT_CONFIG"), help="Basalt profile with one or more .basalt packages (copied into the install)")
     ap.add_argument("--model", type=Path, default=os.environ.get("STRATA_BASALT_MODEL"), help="the .basalt package; default: the path named by --config, resolved")
     ap.add_argument("--check", action="store_true", help="verify what is staged and exit")
     args = ap.parse_args()

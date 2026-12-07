@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { useMedia } from '../lib/responsive';
 import { useStore } from '../lib/store';
 export function Brand({ variant, height, decorative = false, className = '', }: {
-    variant: 'mark' | 'lockup';
+    variant: 'mark' | 'lockup' | 'lockup-compact';
     height: number;
     decorative?: boolean;
     className?: string;
@@ -15,7 +15,7 @@ export function Brand({ variant, height, decorative = false, className = '', }: 
     const src = `/brand/basedstrata-${variant}-${theme}.svg`;
     const [failed, setFailed] = useState(false);
     useEffect(() => setFailed(false), [src]);
-    const width = variant === 'mark' ? height : height * 216 / 48;
+    const width = variant === 'mark' ? height : height * (variant === 'lockup-compact' ? 200 : 216) / 48;
     const style = { width, height } satisfies CSSProperties;
     return <span className={`brand brand--${variant} ${className}`} style={style} role={decorative ? undefined : 'img'} aria-label={tr(decorative ? undefined : 'BasedStrata')} aria-hidden={decorative || undefined}>
     {tr(!failed ? <img className="brand__img" src={src} width={width} height={height} alt={tr("")} onError={() => setFailed(true)}/> : null)}

@@ -625,7 +625,7 @@ export function ChatScreen() {
         if (timeSkip === null) {
             // No model to answer: say so plainly (or show the download), and do not start a run.
             const why = noModelNotice(nativeState(), { libraryLoaded: !!loaded, managed: engineReady });
-            if (why) { pushToast('info', tr(why.title), tr(why.message)); return; }
+            if (why) { pushToast('warn', tr(why.title), tr(why.message)); return; }
         }
         actions.setDraft('');
         actions.clearAttachments();
