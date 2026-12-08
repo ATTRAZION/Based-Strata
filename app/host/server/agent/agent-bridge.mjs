@@ -1087,6 +1087,7 @@ ${note.text}`, key: note.key, values: note.values, noteReason: 'cut' });
           turn.parentOpen = true;
           if (turn.research) turn.research.waitingStart = false;
           turn.cutWaiting = false;
+          turn.thinkWaiting = false;
           fix.waiting = false;
           clearTimeout(turn.settleTimer);
           // After Stop, a helper's report would start a new turn that nobody asked for.
@@ -1344,6 +1345,21 @@ ${note.text}
             fix.texts.add(nudge); fix.since = Date.now();
             try { await runtime.gw.rpc('session/prompt', { request: { requestId: `cut-${randomUUID()}`, sessionId, mode: 'queue', content: [{ type: 'text', text: nudge }] } }); }
             catch { turn.cutWaiting = false; finishTurn(null); return; }
+            turn.settleTimer = after(500, armSettle);
+            return;
+          }
+          // ThinkGuard (the seppia idea, kept at the harness): a reply that ends on EOS inside its thinking leaves the turn with
+          // no answer and no tool call, so nothing reaches the person. Ask once for the closing of the thought and the work it was about to do.
+          if (turn.thinkWaiting) { turn.settleTimer = after(300, armSettle); return; }
+          if (projector.ended?.kind === 'completed' && !turn.goalRun && !turn.plan && !turn.research && !turn.stopping && !finalAnswer && !projector.tools.size &&
+              written.reasoning.trim() && recoveryPrompts < MAX_RECOVERY_PROMPTS) {
+            recoveryPrompts += 1;
+            const text = 'Your reply ended while you were still thinking, so no answer and no tool call reached me. Pick up where the thinking stopped, close it, and do the work or give the answer. Do not repeat the thinking you already did.';
+            fix.texts.add(text); fix.since = Date.now();
+            turn.thinkWaiting = true;
+            reporter.set({ phase: 'waiting', code: 'thinking-ended', text: 'Thinking ended early, asking the model to continue…', key: 'Thinking ended early, asking the model to continue…', values: [], urgent: true });
+            try { await runtime.gw.rpc('session/prompt', { request: { requestId: `thinkguard-${randomUUID()}`, sessionId, mode: 'queue', content: [{ type: 'text', text }] } }); }
+            catch { turn.thinkWaiting = false; finishTurn(null); return; }
             turn.settleTimer = after(500, armSettle);
             return;
           }
