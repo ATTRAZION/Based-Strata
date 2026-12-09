@@ -105,6 +105,7 @@ import { proxyCompletion } from './inference.mjs';
 import { apiPath } from './api-paths.mjs';
 import { findFreePort, listenProblem } from './ports.mjs';
 import { validateChatImages } from './chat-images.mjs';
+import { fitImagesToBudget } from './chat-image-fit.mjs';
 import { createTimeSkip, measureFolder, timeskipRevisionMessage, imageTypeOf, forgetTrial } from './timeskip.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
@@ -166,6 +167,14 @@ const basalt = basaltProfile && createBasaltRuntime({
 /* Basalt answers for its own model, so the Monitor, the sidebar and the Models card read the same numbers the
  * engine gives its own web page: the phase, the speed, the context, the last requests, the running totals. */
 if (basalt) monitor.setModelSource(() => basalt.telemetry());
+/* The Python that ships with the install, for trimming oversized pictures to Basalt's vision budget. */
+const basaltPython = (() => {
+  if (!basaltProfile) return null;
+  try {
+    const local = JSON.parse(readFileSync(basaltProfile, 'utf8'));
+    return resolve(dirname(basaltProfile), String(local.python ?? 'control/python/python.exe'));
+  } catch { return null; }
+})();
 const modelProviders = createModelProviders({ directory: store.DATA_DIR, managed: basalt?.connection, knownThinks: (connection, modelId) => visionProbe.knownThinks(connection, modelId), changed: value => hub.send('providers', withPictureAnswers(value)) });
 const imageModels = createImageModels({ dataDir: store.DATA_DIR, modelsDir: () => store.MODELS_DIR, real: models.REAL, changed: value => hub.send('image-models', value) });
 /* The installed app ships Strata Control (python + strata_control) next to the host; a source checkout has none and keeps its older paths. */
@@ -2708,6 +2717,12 @@ async function api(req, res, path, method, url) {
     if (path === '/api/plan/start-goal') { body.message = '/plan start'; if (typeof body.planId !== 'string') return error(res, 400, 'planId is required'); }
     let images;try{const named=Array.isArray(body.imageIds)&&body.imageIds.length?uploads.dataUrls(typeof body.sessionId==='string'?body.sessionId:'',body.imageIds):[];images=validateChatImages([...(Array.isArray(body.images)?body.images:[]),...named]);}catch(e){return error(res,400,e.message);}
     if (body.remoteModel?.connectionId === BASALT_ID && !basalt?.available()) return error(res, 409, 'Start Basalt in Models before using it in chat.');
+    /* Basalt's in-engine vision borrows expert-cache slots sized after each picture, and a long conversation
+     * leaves few of them to lend: an oversized screenshot can die with "the image needs N expert-cache slots".
+     * Trim the ones over the budget here, before the turn starts; small pictures pass through untouched. */
+    if (images.length && (body.remoteModel?.connectionId === BASALT_ID || (!body.remoteModel && basalt?.live?.()?.loaded === true))) {
+      try { images = (await fitImagesToBudget(images, { python: basaltPython })).images; } catch { /* the engine answers as it may */ }
+    }
     if(images.length&&body.remoteModel){const own=modelProviders.withSecrets().find(c=>c.id===body.remoteModel.connectionId);const row=own?.models.find(m=>m.id===body.remoteModel.modelId);const refused=await pictureRefusal(own,row);if(refused)return error(res,409,refused);}
     else if(images.length){let selected;try{selected=native.resolveInstance(body.nativeModelId??native.state().defaultId);}catch(e){return error(res,409,e.message);}if(!selected.vision)return error(res,409,selected.visionReady===false?'Picture reading for this version comes later.':'This model was started without picture reading. Open Models, turn on Read pictures and load it again, or choose a model that reads pictures.');}
     // The goal bar's Resume has no words of its own: it is the same turn as "/goal resume".
