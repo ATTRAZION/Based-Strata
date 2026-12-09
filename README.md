@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h3 align="center">Strata 0.2.28 + Basalt 0.7.0 — локальный чат, который сам управляет своим движком моделей</h3>
+<h3 align="center">Strata 0.2.29 + Basalt 0.7.2 — локальный чат, который сам управляет своим движком моделей</h3>
 
 <p align="center">
   <a href="README.en.md">English</a> ·
@@ -42,7 +42,7 @@
 
 ## Ветки
 
-- `basedstrata-0228` — текущая и самая свежая: Strata 0.2.28 + Basalt 0.7.0, правки поверх тега `v0.2.28`.
+- `basedstrata-0228` — текущая и самая свежая: Strata 0.2.29 + Basalt 0.7.2, правки поверх тега `v0.2.29`.
   Ветка по умолчанию на GitHub — она же: сюда прилетают все обновления сборки.
 - `main` — зеркало апстрима Strata, для будущих rebase.
 
@@ -55,7 +55,7 @@ cd app/host
 npm install
 npm run build          # dist для хоста
 npm run typecheck      # tsc --noEmit
-node --test --test-timeout=180000 tests/basalt-monitor.test.mjs tests/basalt-models.test.mjs
+node --test --test-timeout=180000 tests/basalt-monitor.test.mjs tests/basalt-models.test.mjs tests/chat-image-fit.test.mjs
 ```
 
 Установщик собирается из четырёх стейджей — `control`, `harness`, `basalt` и UI (ни один из них в репозитории

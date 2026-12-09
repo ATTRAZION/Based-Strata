@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h3 align="center">Strata 0.2.28 + Basalt 0.7.0 — a local chat that looks after its own model engine</h3>
+<h3 align="center">Strata 0.2.29 + Basalt 0.7.2 — a local chat that looks after its own model engine</h3>
 
 <p align="center">
   <a href="README.md">Русский</a> ·
@@ -42,7 +42,7 @@ when one is missing, says where to put it.
 
 ## Branches
 
-- `basedstrata-0228` — the current and freshest one: Strata 0.2.28 + Basalt 0.7.0, changes on top of tag `v0.2.28`.
+- `basedstrata-0228` — the current and freshest one: Strata 0.2.29 + Basalt 0.7.2, changes on top of tag `v0.2.29`.
   The default branch on GitHub is this one: every build update lands there.
 - `main` — a mirror of upstream Strata, for future rebases.
 
@@ -55,7 +55,7 @@ cd app/host
 npm install
 npm run build          # dist for the host
 npm run typecheck      # tsc --noEmit
-node --test --test-timeout=180000 tests/basalt-monitor.test.mjs tests/basalt-models.test.mjs
+node --test --test-timeout=180000 tests/basalt-monitor.test.mjs tests/basalt-models.test.mjs tests/chat-image-fit.test.mjs
 ```
 
 The installer is built from four stages — `control`, `harness`, `basalt` and the UI (none of them is in the
