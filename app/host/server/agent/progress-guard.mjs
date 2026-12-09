@@ -3,6 +3,20 @@ import { createHash } from 'node:crypto';
 const RECENT_RESULTS = 64;
 const REPEATED_RESULT_LIMIT = 4;
 const STEPS_WITHOUT_PROGRESS = 12;
+/* Confirmation spinning (#export 2026-12-09): a small model whose goal went blocked does not end the turn — it re-checks the same
+ * state over and over (todo_write, update_goal, get_goal, job_list…) and re-says the same "round complete" summary in new words.
+ * The old count fired only on an identical result with nothing new in between, so each interleaved get_goal reset it. Two additions:
+ *   repeatKeys — the same call (arguments and result) this often in one run adds its key to a tally; this many distinct keys ending
+ *                the run on their own, whatever else progressed. Measured on the export: todo_write×4, update_goal×4, get_goal×3,
+ *                job_list×3 in one turn — four keys, none of them reaching the old limit of 4 with progress in between.
+ *   answers    — a long answer that shares most of its words with an earlier answer of the same run is the same paragraph re-said.
+ *                Tuned on the real spin paragraphs (containment 0.55–0.79) against two distinct legitimate round summaries (0.40):
+ *                0.55 separates them. Short answers are never compared: brief legitimate replies can rhyme. */
+const REPEAT_KEY_LIMIT = 3;
+const REPEAT_KEYS_LIMIT = 3;
+const ANSWER_MIN_CHARS = 200;
+const ANSWER_CONTAINMENT = 0.55;
+const ANSWER_MEMORY = 3;
 const WAIT_TOOLS = new Set(['job_wait', 'wait_for_job', 'wait_for_subagent']);
 const THINKING_WINDOW = 4096;
 const THINKING_CHECK_EVERY = 768;
@@ -93,9 +107,13 @@ export class ProgressGuard {
   thinking = '';
   sinceThinkingCheck = 0;
   fileChanges = 0;
+  repeatKeys = new Set();
+  answers = [];
 
   newInstruction() {
     this.recent.clear();
+    this.repeatKeys.clear();
+    this.answers = [];
     this.progress();
   }
 
@@ -111,6 +129,24 @@ export class ProgressGuard {
     if (this.sinceThinkingCheck < THINKING_CHECK_EVERY) return null;
     this.sinceThinkingCheck = 0;
     return repeatsPassage(this.thinking) ? 'repeated-thinking' : null;
+  }
+
+  /** The assistant's visible answer of this run. A long answer sharing most of its words with an earlier one of the same run is
+   *  the same paragraph re-said — the paraphrase half of confirmation spinning, which exact shingles miss (measured: real spin
+   *  paragraphs share 0.55–0.79 of their words, two distinct legitimate summaries only 0.40). */
+  observeAnswer(text) {
+    const clean = String(text ?? '').trim().toLowerCase();
+    if (clean.length < ANSWER_MIN_CHARS) return null;
+    const words = new Set(clean.split(/\s+/).map(word => word.replace(/[^a-zа-яё0-9]/gi, '')).filter(word => word.length > 1));
+    if (!words.size) return null;
+    for (const past of this.answers) {
+      let shared = 0;
+      for (const word of words) if (past.has(word)) shared++;
+      if (shared / Math.min(words.size, past.size) >= ANSWER_CONTAINMENT) return 'repeated-thinking';
+    }
+    this.answers.push(words);
+    if (this.answers.length > ANSWER_MEMORY) this.answers.shift();
+    return null;
   }
 
   progress() {
@@ -136,6 +172,11 @@ export class ProgressGuard {
         this.recent.delete(key);
         this.recent.set(key, prior + 1);
         if (this.recent.size > RECENT_RESULTS) this.recent.delete(this.recent.keys().next().value);
+        // Confirmation spinning ends the run on its own: distinct calls repeating identically are not progress, whatever else arrived.
+        if (prior + 1 >= REPEAT_KEY_LIMIT) {
+          this.repeatKeys.add(key);
+          if (this.repeatKeys.size >= REPEAT_KEYS_LIMIT) return 'repeated-work';
+        }
         if (prior + 1 >= REPEATED_RESULT_LIMIT) this.repeated = true;
         else if (prior === 0 && !message.isError) {
           if (call.name === 'edit' || call.name === 'write') this.fileChanges++;

@@ -945,6 +945,13 @@ ${note.text}`, key: note.key, values: note.values, noteReason: 'cut' });
           const blocks = event.data?.message?.content ?? [];
           finalAnswer = !hideDeltas && !blocks.some(block => block.type === 'tool-call')
             && blocks.some(block => block.type === 'text' && block.text?.trim());
+          // Confirmation spinning is visible in the answers themselves: a pure-text message that re-says an earlier answer of this
+          // run ends the run early, like the tool-side count does (progress-guard.mjs).
+          if (!blocks.some(block => block.type === 'tool-call')) {
+            const said = blocks.filter(block => block.type === 'text').map(block => block.text ?? '').join('\n').trim();
+            const spun = said ? progress.observeAnswer(said) : null;
+            if (spun && ![...turn.children.values()].some(child => !child.done)) trip(spun);
+          }
         } else if (event.type === 'turn/start') finalAnswer = false;
         turn.plan?.evidence?.observe(event);
         watchParent(event);
