@@ -154,7 +154,7 @@ export function runConfiguration(config, configPath, values) {
       vision: settings.vision ? 'dynamic' : 'off',
       'idle-unload': settings.idleUnload, 'ram-reserve-mib': settings.ramReserve,
       'vram-reserve-mib': settings.vramReserve,
-      kv: settings.kv, parallel: settings.parallel,
+      kv: settings.kv,
     };
     if (settings.kvResident > 0) model['kv-resident'] = settings.kvResident;
     else delete model['kv-resident'];
@@ -187,8 +187,14 @@ export function runConfiguration(config, configPath, values) {
     }
     return model;
   });
+  /* Sampling defaults go to the engine block as its own flags: a top-level "sampling" object is not part of the
+   * run config format (the engine refuses it), while these names are model settings that the engine block shares. */
+  const SAMPLING_FLAGS = {
+    temperature: 'temperature', top_p: 'top-p', top_k: 'top-k', min_p: 'min-p',
+    presence_penalty: 'presence-penalty', frequency_penalty: 'frequency-penalty',
+    repetition_penalty: 'repetition-penalty', penalty_last_n: 'penalty-last-n', seed: 'seed',
+  };
+  if (settings.sampling) for (const [key, flag] of Object.entries(SAMPLING_FLAGS)) engine[flag] = settings.sampling[key];
   const run = { ...config, engine, models };
-  if (settings.sampling) run.sampling = { ...settings.sampling };
-  else delete run.sampling;
   return run;
 }
