@@ -32,7 +32,7 @@ import { SkillsUsed, skillInfoFrom } from './skills-used.mjs';
 import { turnEngineSpeed } from './engine-speed.mjs';
 import { engineKeepsTurnAlive } from './engine-progress.mjs';
 import { TurnGuard, GoalGuard, guardNote, GUARD_NOTES } from './turn-guard.mjs';
-import { ProgressGuard } from './progress-guard.mjs';
+import { ProgressGuard, answerSimilarity, CROSS_ROUND_SIMILARITY } from './progress-guard.mjs';
 import { requirementOf, StepEvidence } from './plan-brief.mjs';
 import { cutNotice, cutNudge } from './reply-cut.mjs';
 import { MarkerStore, MAX_TOOL_FIXES, FIXING_STATUS, correctionText, endNote } from './tool-fix.mjs';
@@ -946,11 +946,21 @@ ${note.text}`, key: note.key, values: note.values, noteReason: 'cut' });
           finalAnswer = !hideDeltas && !blocks.some(block => block.type === 'tool-call')
             && blocks.some(block => block.type === 'text' && block.text?.trim());
           // Confirmation spinning is visible in the answers themselves: a pure-text message that re-says an earlier answer of this
-          // run ends the run early, like the tool-side count does (progress-guard.mjs).
+          // run ends the run early, like the tool-side count does (progress-guard.mjs). Goal rounds are separate turns with their
+          // own guard, so round summaries re-said across consecutive rounds of one goal live in the chat's memory instead.
           if (!blocks.some(block => block.type === 'tool-call')) {
             const said = blocks.filter(block => block.type === 'text').map(block => block.text ?? '').join('\n').trim();
-            const spun = said ? progress.observeAnswer(said) : null;
-            if (spun && ![...turn.children.values()].some(child => !child.done)) trip(spun);
+            if (said) {
+              let spun = progress.observeAnswer(said);
+              if (turn.goalRun) {
+                c.spinMemory ??= [];
+                for (const past of c.spinMemory.slice(-2)) {
+                  if (answerSimilarity(said, past) >= CROSS_ROUND_SIMILARITY) { spun ??= 'repeated-thinking'; break; }
+                }
+                if (!spun) { c.spinMemory.push(said); if (c.spinMemory.length > 3) c.spinMemory.shift(); }
+              } else c.spinMemory = [];
+              if (spun && ![...turn.children.values()].some(child => !child.done)) trip(spun);
+            }
           }
         } else if (event.type === 'turn/start') finalAnswer = false;
         turn.plan?.evidence?.observe(event);

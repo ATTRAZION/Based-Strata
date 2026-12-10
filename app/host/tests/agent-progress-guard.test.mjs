@@ -5,7 +5,7 @@
 // The spin paragraphs below are real, from that export; the legitimate pair is two distinct round summaries tuned against them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ProgressGuard } from '../server/agent/progress-guard.mjs';
+import { ProgressGuard, answerSimilarity, CROSS_ROUND_SIMILARITY } from '../server/agent/progress-guard.mjs';
 
 let n = 0;
 /** One finished tool call: a `tool/call` event, then its `tool/result`. Returns what observe() answered. */
@@ -75,6 +75,12 @@ test('answer memory keeps the last three answers of the run', () => {
   const distinct = [SPIN_A, LEGIT_A, `Проверил все звена апгрейда: watcher отработал по расписанию, движок подменён на новую версию с сохранением конфигурации и библиотек CUDA. Бэкапы на месте, откат быстрый. Приложение пересобрано и протестировано на изолированном стенде, целевые проверки зелёные.`];
   for (const text of distinct) assert.equal(g.observeAnswer(text), null);
   assert.equal(g.observeAnswer(SPIN_A), 'repeated-thinking', 'the oldest stored answer is still compared');
+});
+
+test('cross-round similarity separates re-said round summaries from distinct ones', () => {
+  assert.ok(answerSimilarity(SPIN_A, SPIN_B) >= CROSS_ROUND_SIMILARITY, 'the re-said paragraph scores above the cross-round bar');
+  assert.ok(answerSimilarity(LEGIT_A, LEGIT_B) < CROSS_ROUND_SIMILARITY, 'distinct round summaries stay below it');
+  assert.equal(answerSimilarity('короткий ответ', ''), 0);
 });
 
 test('a new instruction starts the comparison fresh', () => {

@@ -17,6 +17,25 @@ const REPEAT_KEYS_LIMIT = 3;
 const ANSWER_MIN_CHARS = 200;
 const ANSWER_CONTAINMENT = 0.55;
 const ANSWER_MEMORY = 3;
+/* Goal rounds are separate turns, each with its own guard: the same summary re-said by consecutive rounds of one goal is a spin too
+ * (screenshot 2026-12-10: three rounds ending in the same paragraph while the goal stayed active). Consecutive legitimate rounds
+ * share more boilerplate than re-said ones differ, so the cross-round bar sits a little above the within-run one. */
+export const CROSS_ROUND_SIMILARITY = 0.6;
+
+/** The words of a text as a set: lowercase, punctuation stripped, single characters dropped. */
+export function answerWords(text) {
+  return new Set(String(text ?? '').toLowerCase().split(/\s+/).map(word => word.replace(/[^a-zа-яё0-9]/gi, '')).filter(word => word.length > 1));
+}
+
+/** The share of the smaller side's words the two texts have in common: 1 for identical vocabulary. The real spin paragraphs of
+ * 2026-12-09 score 0.55–0.79; two distinct round summaries of one project, 0.40. */
+export function answerSimilarity(a, b) {
+  const A = answerWords(a), B = answerWords(b);
+  if (!A.size || !B.size) return 0;
+  let shared = 0;
+  for (const word of A) if (B.has(word)) shared++;
+  return shared / Math.min(A.size, B.size);
+}
 const WAIT_TOOLS = new Set(['job_wait', 'wait_for_job', 'wait_for_subagent']);
 const THINKING_WINDOW = 4096;
 const THINKING_CHECK_EVERY = 768;
@@ -135,16 +154,10 @@ export class ProgressGuard {
    *  the same paragraph re-said — the paraphrase half of confirmation spinning, which exact shingles miss (measured: real spin
    *  paragraphs share 0.55–0.79 of their words, two distinct legitimate summaries only 0.40). */
   observeAnswer(text) {
-    const clean = String(text ?? '').trim().toLowerCase();
+    const clean = String(text ?? '').trim();
     if (clean.length < ANSWER_MIN_CHARS) return null;
-    const words = new Set(clean.split(/\s+/).map(word => word.replace(/[^a-zа-яё0-9]/gi, '')).filter(word => word.length > 1));
-    if (!words.size) return null;
-    for (const past of this.answers) {
-      let shared = 0;
-      for (const word of words) if (past.has(word)) shared++;
-      if (shared / Math.min(words.size, past.size) >= ANSWER_CONTAINMENT) return 'repeated-thinking';
-    }
-    this.answers.push(words);
+    for (const past of this.answers) if (answerSimilarity(clean, past.text) >= ANSWER_CONTAINMENT) return 'repeated-thinking';
+    this.answers.push({ text: clean });
     if (this.answers.length > ANSWER_MEMORY) this.answers.shift();
     return null;
   }
