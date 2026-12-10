@@ -3743,5 +3743,17 @@
   "Unload after idle (seconds, 0 to disable)": "Выгружать после простоя (секунды, 0 — отключено)",
   "Save Basalt preset": "Сохранить пресет Basalt",
   "Stop Basalt": "Остановить Basalt",
-  "Apply Basalt settings": "Применить настройки Basalt"
+  "Apply Basalt settings": "Применить настройки Basalt",
+  "Set up BasedStrata": "Настроить BasedStrata",
+  "BasedStrata — open chat": "BasedStrata — открыть чат",
+  "File missing": "Файл отсутствует",
+  "Welcome to BasedStrata": "Добро пожаловать в BasedStrata",
+  "A quick tour of BasedStrata": "Краткий тур по BasedStrata",
+  "Open in Models": "Открыть в «Моделях»",
+  "Managed in Models": "Управляется в «Моделях»",
+  "Notify me when BasedStrata needs an answer": "Сообщить, когда BasedStrata ждёт ответа",
+  "Brings the model engine this app owns up": "Поднимает движок модели, которым владеет это приложение",
+  "Connect BasedStrata to an app": "Подключить BasedStrata к приложению",
+  "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "В ручном режиме показывает уведомление рабочего стола, когда ассистент ждёт вашего одобрения, а BasedStrata в фоне.",
+  "Basalt": "Basalt"
 }
