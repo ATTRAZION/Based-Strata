@@ -13,7 +13,14 @@ test('every screen header title uses the chat title step, from one rule', () => 
   assert.match(rule[1], /font-size:\s*var\(--st-fs-md\)/);
   assert.match(liquid, /\.main__head \.main__title \{ font-weight: 600; \}/);
   const imports = [...read('src/main.tsx').matchAll(/import '\.\/styles\/([^']+)'/g)].map(m => m[1]);
-  assert.equal(imports.at(-1), 'liquid.css', 'liquid.css loads last, so no sheet after it can resize a title');
+  assert.ok(imports.includes('liquid.css'), 'liquid.css is loaded');
+  // BasedStrata's branding layer (basalt.css) sits after liquid.css and, by its own header rule, never redeclares
+  // sizes. What matters is the intent, not the position: whatever sheet loads after liquid.css must declare no
+  // font-size or font-weight, so no sheet after it can resize a title.
+  const after = imports.slice(imports.indexOf('liquid.css') + 1);
+  for (const sheet of after) {
+    assert.ok(!/font-(?:size|weight)/.test(read(`src/styles/${sheet}`)), `${sheet} loads after liquid.css and must not declare sizes`);
+  }
 });
 
 test('the chat title and the screen titles are the same size', () => {
