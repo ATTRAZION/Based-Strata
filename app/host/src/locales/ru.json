@@ -3755,5 +3755,6 @@
   "Brings the model engine this app owns up": "Поднимает движок модели, которым владеет это приложение",
   "Connect BasedStrata to an app": "Подключить BasedStrata к приложению",
   "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "В ручном режиме показывает уведомление рабочего стола, когда ассистент ждёт вашего одобрения, а BasedStrata в фоне.",
-  "Basalt": "Basalt"
+  "Basalt": "Basalt",
+  "agentProgress6": "Гард прогресса заметил повтор рассуждений, но запуск продолжаю без остановки. Если повтор — ошибка, напишите «продолжить» и укажите следующий шаг; если повтор намеренный — игнорируйте это сообщение."
 }

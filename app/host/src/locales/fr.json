@@ -3755,5 +3755,6 @@
   "Brings the model engine this app owns up": "Démarre le moteur de modèle que cette application possède",
   "Connect BasedStrata to an app": "Connecter BasedStrata à une app",
   "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "En mode manuel, une notification bureau apparaît quand l’assistant attend votre approbation et que BasedStrata est en arrière-plan.",
-  "Basalt": "Basalt"
+  "Basalt": "Basalt",
+  "agentProgress6": "Le gardien de progression a remarqué des répétitions mais laisse l’exécution continuer. Si la répétition est une erreur, dites « continuer » et indiquez l’étape suivante ; si elle est délibérée, ignorez ce message."
 }

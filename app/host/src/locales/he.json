@@ -3755,5 +3755,6 @@
   "Brings the model engine this app owns up": "העלאת מנוע המודל שיש לאפליקציה הזו",
   "Connect BasedStrata to an app": "חיבור BasedStrata לאפליקציה",
   "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "במצב ידני מוצגת התראת שולחן כשעוזר מחכה לאישור שלך ו-‏BasedStrata ברקע.",
-  "Basalt": "Basalt"
+  "Basalt": "Basalt",
+  "agentProgress6": "שומר ההתקדמות שים חזרות, אבל ממשיך בהרצה בלי לעצור. אם החזרה היא שגיאה, כתוב ״המשך״ וציין את הצעד הבא; אם היא מכוונת, התעלם מהודעה זו."
 }

@@ -913,11 +913,23 @@ ${note.text}`, key: note.key, values: note.values, noteReason: 'cut' });
       void finishTurn(`The agent lost the session stream: ${message}`);
     }
 
-    /** The guard says stop: end the turn the way Stop does, but as a normal end with a plain message (finishTurn). */
+    /* Repetition alone does not end a run anymore (2026-12-12, the person: "Слишком жестко реагирует"): the guard advises once per
+     * turn and lets the work go on, because a legitimate long run re-says its own summaries often enough to trip the old hard stop.
+     * The exhaustion reasons of TurnGuard (searches, plan rewrites) and GoalGuard (repeated errors) still stop: those are failures,
+     * not repetition. STRATA_TURN_GUARD=stop restores the old hard stop for every reason. */
+    const ADVISORY_REASONS = new Set(['repeated-thinking', 'repeated-work', 'no-progress']);
+
+    /** The guard reacts: end the turn the way Stop does (a normal end with a plain message), or advise once and continue. */
     function trip(reason) {
       if (!reason || turn.guard || turn.finished || turn.stopping) return;
       turn.guard = reason;
       log(`agent · turn guard: ${reason} (searches ${guard?.searches ?? 0}, failed in a row ${guard?.failedInARow ?? 0}, plan rewrites ${guard?.rewrites ?? 0})`);
+      if (process.env.STRATA_TURN_GUARD !== 'stop' && ADVISORY_REASONS.has(reason)) {
+        const note = guardNote('spin-advisory');
+        if (note) emit(note);
+        log(`agent · turn guard advised (${reason}); the run continues — STRATA_TURN_GUARD=stop restores the old hard stop`);
+        return;
+      }
       void stop(chatId).catch(() => {});
     }
 

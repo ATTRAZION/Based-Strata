@@ -3755,5 +3755,6 @@
   "Brings the model engine this app owns up": "Sobe o motor de modelo que este app possui",
   "Connect BasedStrata to an app": "Conectar o BasedStrata a um app",
   "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "No modo manual mostra uma notificação de desktop quando o assistente espera sua aprovação e o BasedStrata está em segundo plano.",
-  "Basalt": "Basalt"
+  "Basalt": "Basalt",
+  "agentProgress6": "O guardiã de progresso notou repetições, mas deixa a execução continuar. Se a repetição for um erro, escreva «continuar» e indique o próximo passo; se for deliberada, ignore este aviso."
 }

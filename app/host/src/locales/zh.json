@@ -3755,5 +3755,6 @@
   "Brings the model engine this app owns up": "启动此应用拥有的模型引擎",
   "Connect BasedStrata to an app": "将 BasedStrata 连接到应用",
   "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "手动模式下，当助手等待你的批准且 BasedStrata 在后台时显示桌面通知。",
-  "Basalt": "Basalt"
+  "Basalt": "Basalt",
+  "agentProgress6": "进度守卫注意到重复，但不会停止运行。如果重复是错误，请写“继续”并说明下一步；如果是故意的，请忽略此消息。"
 }

@@ -38,6 +38,9 @@ const NOTES = {
   'repeated-thinking': 'The assistant kept repeating the same reasoning, so Strata stopped this run. Say “continue” with the next step.',
   'recovery-limit': 'Strata stopped after two attempts to recover the reply. Any work already finished is kept. Say “continue” to go on.',
   'goal-failures': 'This goal kept running into the same errors, so I paused it. Look at the last steps, fix what is in the way, then resume the goal.',
+  /* 2026-12-12: the person asked that repetition alone never end a run ("слишком жёстко реагирует"). The repetition family
+   * (repeated-thinking, repeated-work, no-progress) now advises once and lets the work go on; this is the sentence it shows. */
+  'spin-advisory': 'The progress guard noticed the assistant repeating itself, but I let the run continue. If the repetition is a mistake, say “continue” with the next step; if it is deliberate, ignore this note.',
 };
 export const GUARD_NOTES = Object.freeze({ ...NOTES });
 

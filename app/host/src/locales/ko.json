@@ -3755,5 +3755,6 @@
   "Brings the model engine this app owns up": "이 앱이 소유한 모델 엔진을 시작",
   "Connect BasedStrata to an app": "BasedStrata를 앱에 연결",
   "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "수동 모드에서는 어시스턴트가 승인을 기다리고 BasedStrata가 백그라운드에 있을 때 데스크톱 알림을 표시합니다.",
-  "Basalt": "Basalt"
+  "Basalt": "Basalt",
+  "agentProgress6": "진행 가드가 반복을 감지했지만 실행은 멈추지 않고 계속합니다. 반복이 실수라면 “계속”과 다음 단계를 알려 주세요; 의도한 것이라면 이 메시지를 무시하세요."
 }

@@ -3755,5 +3755,6 @@
   "Brings the model engine this app owns up": "このアプリが所有するモデルエンジンを起動",
   "Connect BasedStrata to an app": "BasedStrata をアプリに接続",
   "In Manual mode, shows a desktop notification when the assistant waits for your approval and BasedStrata is in the background.": "マニュアルモードでは、アシスタントが承認を待っており BasedStrata がバックグラウンドにあるとき、デスクトップ通知を表示します。",
-  "Basalt": "Basalt"
+  "Basalt": "Basalt",
+  "agentProgress6": "進捗ガードは繰り返しに気づきましたが、実行は停止せず続けます。繰り返しが間違いなら「続けて」と次の手順を、意図的ならこのメッセージを無視してください。"
 }
